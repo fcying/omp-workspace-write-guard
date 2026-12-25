@@ -125,9 +125,9 @@ JSON
 - `lspRequests`: `"prompt"`, `"deny"`, `"allow"`. 只控制通用 LSP `request`, 与 `externalWrites` 独立. 默认 `"allow"`, 跳过 guard 的这项确认, 无交互 UI 时也允许. `"prompt"` 每次调用确认, 无交互 UI 时拒绝; `"deny"` 不提示直接拒绝. 已知的重命名和 code action 仍按目标路径检查.
 - `allowPaths`: 自动允许写入的目录或文件路径。只允许该路径及其后代。
 - `protectedPaths.paths`: 保护显式访问的文件或目录路径。读取匹配该路径及其后代; 写入还匹配可能包含受保护路径的父目录删除或移动操作。优先级高于工作区、`allowPaths` 和会话授权。设置为 `[]` 可关闭路径保护。
-- `protectedPaths.policy`: `"prompt"` 或 `"deny"`。`"prompt"` 会为每次匹配的工具调用确认, 无交互 UI 时安全拒绝, 且不会记住批准; `"deny"` 直接拒绝且不打开确认框。
+- `protectedPaths.policy`: `"prompt"` 或 `"deny"`。`"prompt"` 会为每次匹配的工具调用确认, 无交互 UI 时安全拒绝, 且不会记住批准; 确认框标明受保护路径目标. `"deny"` 直接拒绝且不打开确认框。
 - `protectedFiles.names`: 在任意目录中保护显式读写的精确文件名。不允许 glob 或路径分隔符。默认列表为空。
-- `protectedFiles.policy`: `"prompt"` 或 `"deny"`。`"prompt"` 会为每次匹配的工具调用确认, 无交互 UI 时安全拒绝, 且不会记住批准; `"deny"` 直接拒绝且不打开确认框。
+- `protectedFiles.policy`: `"prompt"` 或 `"deny"`。`"prompt"` 会为每次匹配的工具调用确认, 无交互 UI 时安全拒绝, 且不会记住批准; 确认框标明受保护文件目标. `"deny"` 直接拒绝且不打开确认框。
 
 - `temporary.root`: 可自动认领新命名空间的临时根目录。
 - `temporary.allowOwned`: 是否启用临时命名空间自动认领。

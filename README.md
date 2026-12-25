@@ -125,9 +125,9 @@ Fields:
 - `lspRequests`: `"prompt"`, `"deny"`, or `"allow"`. Controls only raw LSP `request` calls, independently of `externalWrites`. Defaults to `"allow"`, skipping this guard's confirmation even without an interactive UI. `"prompt"` confirms every call and denies without an interactive UI; `"deny"` blocks without prompting. Known rename and code-action operations retain their path checks.
 - `allowPaths`: File or directory paths that can be written without confirmation. Each entry permits only that path and its descendants.
 - `protectedPaths.paths`: File or directory paths whose explicit access is protected. Reads match the path and its descendants. Writes also match parent deletion or move operations that could contain a protected path. This takes precedence over the workspace, `allowPaths`, and session approvals. Set this to `[]` to disable path protection.
-- `protectedPaths.policy`: `"prompt"` or `"deny"`. `"prompt"` confirms every matching tool call and fails closed without an interactive UI; approval is not remembered. `"deny"` blocks immediately without opening a confirmation dialog.
+- `protectedPaths.policy`: `"prompt"` or `"deny"`. `"prompt"` confirms every matching tool call and fails closed without an interactive UI; approval is not remembered. Prompts identify these as protected-path targets. `"deny"` blocks immediately without opening a confirmation dialog.
 - `protectedFiles.names`: Exact file names whose explicit reads and writes are protected in any directory. Glob patterns and path separators are rejected. The default list is empty.
-- `protectedFiles.policy`: `"prompt"` or `"deny"`. `"prompt"` confirms every matching tool call and fails closed without an interactive UI; approval is not remembered. `"deny"` blocks immediately without opening a confirmation dialog.
+- `protectedFiles.policy`: `"prompt"` or `"deny"`. `"prompt"` confirms every matching tool call and fails closed without an interactive UI; approval is not remembered. Prompts identify these as protected-file targets. `"deny"` blocks immediately without opening a confirmation dialog.
 
 - `temporary.root`: The temporary root under which newly created namespaces can be claimed automatically.
 - `temporary.allowOwned`: Enables automatic temporary namespace ownership.

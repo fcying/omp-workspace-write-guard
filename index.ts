@@ -510,7 +510,11 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
       return { block: true, reason: "git push is blocked by workspace write guard configuration" };
     }
 
-    const protectedTargets: Array<{ display: string; access: "read" | "write" }> = [];
+    const protectedTargets: Array<{
+      display: string;
+      access: "read" | "write";
+      rule: "protected file" | "protected path";
+    }> = [];
     for (let index = 0; index < requestedTargets.length; index += 1) {
       const target = requestedTargets[index];
       if (target.kind !== "git-metadata") continue;
@@ -524,7 +528,7 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
           if (config.values.protectedPaths.policy === "deny") {
             return { block: true, reason: `Cannot verify Git metadata against workspace write guard protectedPaths: ${directory}` };
           }
-          protectedTargets.push({ display, access: "write" });
+          protectedTargets.push({ display, access: "write", rule: "protected path" });
         }
         expanded = [{ kind: "opaque", value: display }];
       }
@@ -579,8 +583,11 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
         if (pathProtected && config.values.protectedPaths.policy === "deny") {
           return { block: true, reason: `Protected path access denied by configuration: ${protectedDisplay}` };
         }
-        if (fileProtected || pathProtected) {
-          protectedTargets.push({ display: protectedDisplay, access: target.access ?? "write" });
+        if (fileProtected) {
+          protectedTargets.push({ display: protectedDisplay, access: target.access ?? "write", rule: "protected file" });
+        }
+        if (pathProtected) {
+          protectedTargets.push({ display: protectedDisplay, access: target.access ?? "write", rule: "protected path" });
         }
         if (target.access === "read") continue;
         if (
@@ -634,8 +641,11 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
         if (config.protectedPaths.length > 0 && config.values.protectedPaths.policy === "deny") {
           return { block: true, reason: `Cannot verify path against workspace write guard protectedPaths: ${target.value}` };
         }
-        if (fileProtected || config.protectedPaths.length > 0) {
-          protectedTargets.push({ display: `${requested} (unresolved)`, access: target.access ?? "write" });
+        if (fileProtected) {
+          protectedTargets.push({ display: `${requested} (unresolved)`, access: target.access ?? "write", rule: "protected file" });
+        }
+        if (config.protectedPaths.length > 0) {
+          protectedTargets.push({ display: `${requested} (unresolved)`, access: target.access ?? "write", rule: "protected path" });
         }
         if (target.access === "read") continue;
         if (config.values.externalWrites !== "allow") {
@@ -647,8 +657,22 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
     }
 
     const protectedRequests = unique(
-      protectedTargets.map(({ display, access }) => `${access}: ${display}`),
+      protectedTargets.map(({ display, access, rule }) => `${rule} (${access}): ${display}`),
     );
+    const hasProtectedFile = protectedTargets.some(({ rule }) => rule === "protected file");
+    const hasProtectedPath = protectedTargets.some(({ rule }) => rule === "protected path");
+    let protectedTitle = "Allow protected access?";
+    let combinedProtectedTitle = "Allow protected access and outside operation?";
+    if (hasProtectedFile && hasProtectedPath) {
+      protectedTitle = "Allow protected file and path access?";
+      combinedProtectedTitle = "Allow protected file and path access plus outside operation?";
+    } else if (hasProtectedFile) {
+      protectedTitle = "Allow protected file access?";
+      combinedProtectedTitle = "Allow protected file access plus outside operation?";
+    } else if (hasProtectedPath) {
+      protectedTitle = "Allow protected path access?";
+      combinedProtectedTitle = "Allow protected path access plus outside operation?";
+    }
 
     const requested = unique([
       ...commandRequests,
@@ -690,10 +714,10 @@ export default function workspaceWriteGuard(pi: ExtensionAPI): void {
     const protectedOnly = protectedRequests.length > 0 && requested.length === 0;
     const outsideOnly = protectedRequests.length === 0;
     const title = protectedOnly
-      ? "Allow protected access?"
+      ? protectedTitle
       : outsideOnly
         ? commandRequests.length > 0 ? "Allow operation outside workspace?" : "Allow write outside workspace?"
-        : "Allow protected access outside workspace?";
+        : combinedProtectedTitle;
     const protectedNotice = protectedRequests.length > 0
       ? `\n\nProtected targets:\n${protectedRequests.map((path) => `- ${path}`).join("\n")}`
       : "";

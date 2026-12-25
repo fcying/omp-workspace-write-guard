@@ -1567,12 +1567,12 @@ test("prompts for each explicit protected file read and write", async (t) => {
   assert.equal(ordinary, undefined);
   assert.equal(prompts.length, 3);
   assert.deepEqual(prompts.map(({ title }) => title), [
-    "Allow protected access?",
-    "Allow protected access?",
-    "Allow protected access?",
+    "Allow protected file access?",
+    "Allow protected file access?",
+    "Allow protected file access?",
   ]);
-  assert.match(prompts[0].body, new RegExp(`read: ${protectedPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-  assert.match(prompts[2].body, new RegExp(`write: ${protectedPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  assert.ok(prompts[0].body.includes(`protected file (read): ${protectedPath}`));
+  assert.ok(prompts[2].body.includes(`protected file (write): ${protectedPath}`));
 });
 
 test("fails closed for protected file prompts without a UI", async (t) => {
@@ -1589,7 +1589,7 @@ test("fails closed for protected file prompts without a UI", async (t) => {
 
   assert.equal(result.block, true);
   assert.match(result.reason, /Protected access blocked without interactive approval/);
-  assert.match(result.reason, /read: .*\.env/);
+  assert.match(result.reason, /protected file [(]read[)]: .*[.]env/);
 });
 
 test("prompts for each protected path access and parent modification", async (t) => {
@@ -1630,10 +1630,40 @@ test("prompts for each protected path access and parent modification", async (t)
   assert.equal(write, undefined);
   assert.equal(parentDelete, undefined);
   assert.equal(prompts.length, 3);
-  assert.ok(prompts.every(({ title }) => title === "Allow protected access?"));
+  assert.ok(prompts.every(({ title }) => title === "Allow protected path access?"));
   assert.match(prompts[0].body, /Protected targets:/);
+  assert.match(prompts[0].body, /protected path [(]read[)]:/);
+  assert.match(prompts[1].body, /protected path [(]write[)]:/);
+  assert.match(prompts[2].body, /protected path [(]write[)]:/);
   assert.match(withoutUi.reason, /Protected access blocked without interactive approval/);
   assert.equal(ordinary, undefined);
+});
+
+ test("prompts with the matched protection rules and outside target in one dialog", async (t) => {
+  const { workspace, outside, agentDir } = await fixture(t);
+  const protectedDirectory = join(workspace, "secrets");
+  const protectedFile = join(protectedDirectory, ".env");
+  const outsideFile = join(outside, "report.txt");
+  await mkdir(protectedDirectory);
+  await writeFile(protectedFile, "TOKEN=secret\n");
+  await writeConfig(join(workspace, ".omp"), {
+    externalWrites: "prompt",
+    protectedPaths: { paths: [protectedDirectory], policy: "prompt" },
+    protectedFiles: { names: [".env"], policy: "prompt" },
+  });
+  const handler = registerHandler(agentDir);
+  const prompts = [];
+  const result = await handler(
+    { toolName: "write", input: { path: [protectedFile, outsideFile], content: "updated\n" } },
+    context(workspace, { hasUI: true, approve: true, prompts }),
+  );
+
+  assert.equal(result, undefined);
+  assert.equal(prompts.length, 1);
+  assert.equal(prompts[0].title, "Allow protected file and path access plus outside operation?");
+  assert.match(prompts[0].body, /protected file \(write\):/);
+  assert.match(prompts[0].body, /protected path \(write\):/);
+  assert.match(prompts[0].body, /Targets:\n- .*report\.txt/);
 });
 
 test("denies protected files without prompting and resolves symbolic links", async (t) => {
